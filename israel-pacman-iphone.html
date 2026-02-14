@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Israeli Pacman">
+<title>NIR ROTSHTEIN · Israeli Pacman 🇮🇱</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap');
+
+  :root {
+    --blue: #0038B8;
+    --gold: #FFD700;
+    --light-blue: #4488ff;
+    --bg: #000d33;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  body {
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    font-family: 'Heebo', sans-serif;
+    color: white;
+    padding-top: calc(var(--safe-top) + 6px);
+    padding-bottom: calc(var(--safe-bottom) + 6px);
+    min-height: 100dvh;
+    background-image:
+      radial-gradient(ellipse at 50% 0%, rgba(0,56,184,0.4) 0%, transparent 60%),
+      radial-gradient(ellipse at 50% 100%, rgba(0,56,184,0.2) 0%, transparent 60%);
+  }
+
+  /* ── HEADER ── */
+  .header {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 0 12px;
+    flex-shrink: 0;
+  }
+
+  .main-title {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 5px;
+    color: #7799dd;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    font-size: 1.25rem;
+    font-weight: 900;
+    letter-spacing: 2px;
+    color: var(--gold);
+    text-shadow: 0 0 16px rgba(255,215,0,0.6);
+    line-height: 1;
+  }
+
+  /* ── SCOREBOARD ── */
+  #score-board {
+    display: flex;
+    gap: 0;
+    width: 100%;
+    max-width: 420px;
+    background: rgba(0,20,80,0.6);
+    border: 1px solid rgba(0,56,184,0.5);
+    border-radius: 10px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .score-item {
+    flex: 1;
+    text-align: center;
+    padding: 5px 4px 3px;
+    font-size: 0.6rem;
+    color: #7799dd;
+    letter-spacing: 1px;
+    border-right: 1px solid rgba(0,56,184,0.4);
+  }
+  .score-item:last-child { border-right: none; }
+
+  .score-val {
+    font-size: 1.3rem;
+    font-weight: 900;
+    color: var(--gold);
+    display: block;
+    line-height: 1.1;
+    text-shadow: 0 0 8px rgba(255,215,0,0.5);
+  }
+
+  /* ── GAME CANVAS ── */
+  #game-wrap {
+    position: relative;
+    flex-shrink: 0;
+    border: 2px solid var(--blue);
+    border-radius: 6px;
+    box-shadow:
+      0 0 24px rgba(0,56,184,0.7),
+      0 0 48px rgba(0,56,184,0.3);
+    line-height: 0;
+  }
+
+  canvas {
+    display: block;
+    background: #000820;
+    border-radius: 4px;
+  }
+
+  #message {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background: rgba(0,8,32,0.85);
+    border-radius: 4px;
+    padding: 16px;
+    gap: 8px;
+  }
+
+  #message h2 {
+    font-size: 1.4rem;
+    font-weight: 900;
+    color: var(--gold);
+    text-shadow: 0 0 16px rgba(255,215,0,0.8);
+    line-height: 1.2;
+  }
+
+  #message p {
+    font-size: 0.85rem;
+    color: #aac4ff;
+    line-height: 1.4;
+  }
+
+  .msg-btn {
+    margin-top: 6px;
+    background: var(--blue);
+    color: white;
+    border: 2px solid var(--light-blue);
+    padding: 10px 28px;
+    border-radius: 25px;
+    font-family: 'Heebo', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    pointer-events: all;
+  }
+
+  /* ── D-PAD ── */
+  .dpad-area {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    flex-shrink: 0;
+    gap: 10px;
+  }
+
+  .dpad {
+    position: relative;
+    width: 160px;
+    height: 160px;
+    flex-shrink: 0;
+  }
+
+  .dpad-btn {
+    position: absolute;
+    width: 52px;
+    height: 52px;
+    background: rgba(0,56,184,0.5);
+    border: 2px solid rgba(68,136,255,0.6);
+    border-radius: 12px;
+    color: white;
+    font-size: 1.4rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.1s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .dpad-btn:active, .dpad-btn.pressed {
+    background: rgba(0,56,184,0.9);
+    border-color: var(--gold);
+    box-shadow: 0 0 12px rgba(255,215,0,0.4);
+    transform: scale(0.93);
+  }
+
+  /* Cross layout */
+  .btn-up    { top: 0;    left: 50%; transform: translateX(-50%); }
+  .btn-down  { bottom: 0; left: 50%; transform: translateX(-50%); }
+  .btn-left  { left: 0;  top: 50%;  transform: translateY(-50%); }
+  .btn-right { right: 0; top: 50%;  transform: translateY(-50%); }
+  .btn-center {
+    top: 50%; left: 50%; transform: translate(-50%,-50%);
+    width: 38px; height: 38px;
+    background: rgba(0,56,184,0.3);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  .dpad-btn:active { transform: translateX(-50%) scale(0.92); }
+  .btn-down:active  { transform: translateX(-50%) scale(0.92); }
+  .btn-left:active  { transform: translateY(-50%) scale(0.92); }
+  .btn-right:active { transform: translateY(-50%) scale(0.92); }
+
+  /* Side buttons */
+  .side-btns {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .side-btn {
+    background: rgba(0,56,184,0.4);
+    color: white;
+    border: 2px solid rgba(68,136,255,0.5);
+    padding: 10px 18px;
+    border-radius: 20px;
+    font-family: 'Heebo', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    min-width: 80px;
+    text-align: center;
+    letter-spacing: 0.5px;
+  }
+
+  .side-btn:active {
+    background: rgba(0,56,184,0.8);
+    box-shadow: 0 0 10px rgba(68,136,255,0.5);
+  }
+
+  /* Swipe hint */
+  .swipe-hint {
+    font-size: 0.6rem;
+    color: rgba(100,150,255,0.5);
+    text-align: center;
+    letter-spacing: 1px;
+    flex-shrink: 0;
+    padding-bottom: 2px;
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="main-title">NIR ROTSHTEIN</div>
+  <h1>🇮🇱 ISRAELI PACMAN 🇮🇱</h1>
+</div>
+
+<!-- SCOREBOARD -->
+<div id="score-board">
+  <div class="score-item"><span class="score-val" id="score">0</span>ניקוד</div>
+  <div class="score-item"><span class="score-val" id="level">1</span>שלב</div>
+  <div class="score-item"><span class="score-val" id="lives">3</span>❤️</div>
+</div>
+
+<!-- CANVAS -->
+<div id="game-wrap">
+  <canvas id="gameCanvas"></canvas>
+  <div id="message">
+    <h2>🇮🇱 פאקמן ישראלי 🇮🇱</h2>
+    <p>אכול את הדגלים<br>הימנע מהרוחות</p>
+    <button class="msg-btn" onclick="startGame()">▶ התחל!</button>
+  </div>
+</div>
+
+<!-- D-PAD + SIDE BUTTONS -->
+<div class="dpad-area">
+
+  <div class="side-btns">
+    <button class="side-btn" onclick="startGame()">▶ התחל</button>
+    <button class="side-btn" onclick="pauseGame()">⏸ השהה</button>
+    <button class="side-btn" id="soundBtn" onclick="toggleSound()">🔊</button>
+  </div>
+
+  <div class="dpad" id="dpad">
+    <div class="dpad-btn btn-center"></div>
+    <div class="dpad-btn btn-up"    id="btn-up"    ontouchstart="btnPress('up')"    ontouchend="btnRelease('up')">▲</div>
+    <div class="dpad-btn btn-down"  id="btn-down"  ontouchstart="btnPress('down')"  ontouchend="btnRelease('down')">▼</div>
+    <div class="dpad-btn btn-left"  id="btn-left"  ontouchstart="btnPress('left')"  ontouchend="btnRelease('left')">◀</div>
+    <div class="dpad-btn btn-right" id="btn-right" ontouchstart="btnPress('right')" ontouchend="btnRelease('right')">▶</div>
+  </div>
+
+</div>
+
+<div class="swipe-hint">← החלק על המסך לשליטה חלופית →</div>
+
+<script>
+// ── CANVAS SIZING ──────────────────────────────────────────────
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const COLS = 21, ROWS = 21;
+
+function resizeCanvas() {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight || window.screen.height;
+  // Reserve space for header (~56px), scoreboard (~44px), dpad (~180px), hint (~20px), gaps (~30px)
+  const reserved = 56 + 44 + 180 + 20 + 50;
+  const maxSize = Math.min(vw - 8, vh - reserved);
+  const size = Math.max(200, Math.min(420, maxSize));
+  canvas.style.width  = size + 'px';
+  canvas.style.height = size + 'px';
+  canvas.width  = 420;
+  canvas.height = 420;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 200));
+
+const CELL = 20;
+const W = COLS * CELL, H = ROWS * CELL;
+
+// ── SOUND ENGINE ───────────────────────────────────────────────
+let audioCtx = null, soundEnabled = true, waka_toggle = false;
+
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function playTone(freq, type, duration, volume=0.3, delay=0) {
+  if (!soundEnabled) return;
+  try {
+    const ac = getAudio();
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.connect(gain); gain.connect(ac.destination);
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ac.currentTime + delay);
+    gain.gain.setValueAtTime(volume, ac.currentTime + delay);
+    gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + delay + duration);
+    osc.start(ac.currentTime + delay);
+    osc.stop(ac.currentTime + delay + duration);
+  } catch(e) {}
+}
+
+function soundWaka() {
+  if (!soundEnabled) return;
+  try {
+    const ac = getAudio();
+    const osc = ac.createOscillator(); const gain = ac.createGain();
+    osc.connect(gain); gain.connect(ac.destination);
+    osc.type = 'square';
+    const freq = waka_toggle ? 440 : 330; waka_toggle = !waka_toggle;
+    osc.frequency.setValueAtTime(freq, ac.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.5, ac.currentTime + 0.08);
+    gain.gain.setValueAtTime(0.12, ac.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.09);
+    osc.start(ac.currentTime); osc.stop(ac.currentTime + 0.1);
+  } catch(e) {}
+}
+function soundPowerPellet() { [0,1,2,3,4,5].forEach(i => playTone(200+i*80,'sawtooth',0.12,0.2,i*0.07)); }
+function soundEatFlag() { [440,523,587,659,784].forEach((f,i) => playTone(f,'triangle',0.15,0.25,i*0.06)); }
+function soundEatGhost() { playTone(800,'square',0.05,0.3); playTone(1200,'square',0.05,0.3,0.05); playTone(600,'square',0.1,0.3,0.1); }
+function soundDeath() {
+  try {
+    const ac = getAudio(); const osc = ac.createOscillator(); const gain = ac.createGain();
+    osc.connect(gain); gain.connect(ac.destination); osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(440, ac.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(50, ac.currentTime + 1.2);
+    gain.gain.setValueAtTime(0.35, ac.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 1.2);
+    osc.start(ac.currentTime); osc.stop(ac.currentTime + 1.3);
+  } catch(e) {}
+}
+function soundLevelUp() { [523,659,784,1047,784,1047].forEach((f,i)=>playTone(f,'triangle',0.18,0.3,i*0.1)); }
+function soundStart()   { [330,392,494,659,494,659].forEach((f,i)=>playTone(f,'triangle',0.2,0.25,i*0.12)); }
+
+// ── MAP ────────────────────────────────────────────────────────
+const BASE_MAP = [
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1],
+  [1,3,1,1,0,1,1,1,0,1,1,1,0,1,1,1,0,1,1,3,1],
+  [1,0,1,1,0,1,1,1,0,1,1,1,0,1,1,1,0,1,1,0,1],
+  [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+  [1,0,1,1,0,1,0,1,1,1,1,1,1,1,0,1,0,1,1,0,1],
+  [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],
+  [1,1,1,1,0,1,1,1,2,2,2,2,2,1,1,1,0,1,1,1,1],
+  [2,2,2,1,0,1,2,2,2,2,2,2,2,2,2,1,0,1,2,2,2],
+  [1,1,1,1,0,1,2,1,1,2,2,2,1,1,2,1,0,1,1,1,1],
+  [2,2,2,2,0,2,2,1,2,2,2,2,2,1,2,2,0,2,2,2,2],
+  [1,1,1,1,0,1,2,1,1,1,1,1,1,1,2,1,0,1,1,1,1],
+  [2,2,2,1,0,1,2,2,2,2,2,2,2,2,2,1,0,1,2,2,2],
+  [1,1,1,1,0,1,2,1,1,1,1,1,1,1,2,1,0,1,1,1,1],
+  [1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1],
+  [1,0,1,1,0,1,1,1,0,1,1,1,0,1,1,1,0,1,1,0,1],
+  [1,3,0,1,0,0,0,0,0,0,2,0,0,0,0,0,0,1,0,3,1],
+  [1,1,0,1,0,1,0,1,1,1,1,1,1,1,0,1,0,1,0,1,1],
+  [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],
+  [1,0,1,1,1,1,1,1,0,1,1,1,0,1,1,1,1,1,1,0,1],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+];
+const FLAG_POSITIONS = [[1,1],[1,19],[4,5],[4,15],[10,10],[16,2],[16,18],[19,4],[19,16]];
+
+let map, pacman, ghosts, score, lives, level, gameState, animFrame, paused;
+let mouthAngle = 0, mouthDir = 1, wakaCounter = 0;
+
+function initMap() {
+  map = BASE_MAP.map(r => [...r]);
+  FLAG_POSITIONS.forEach(([r,c]) => { if (map[r]?.[c] === 0) map[r][c] = 4; });
+}
+
+function initGame() {
+  initMap();
+  pacman = { x:10, y:14, dx:0, dy:0, nextDx:0, nextDy:0, angle:0, powerTimer:0 };
+  ghosts = [
+    { x:9,  y:10, dx:1,  dy:0,  color:'#FF4444', scatter:0, mode:'chase' },
+    { x:10, y:10, dx:0,  dy:1,  color:'#FFB8FF', scatter:0, mode:'chase' },
+    { x:11, y:10, dx:-1, dy:0,  color:'#00FFFF', scatter:0, mode:'chase' },
+    { x:10, y:11, dx:0,  dy:-1, color:'#FFB852', scatter:0, mode:'chase' },
+  ];
+  score = 0; lives = 3; level = 1;
+  gameState = 'ready'; paused = false;
+  updateUI();
+}
+
+function updateUI() {
+  document.getElementById('score').textContent = score;
+  document.getElementById('level').textContent = level;
+  document.getElementById('lives').textContent = lives;
+}
+
+function canMove(x, y) {
+  if (x < 0) x = COLS - 1;
+  if (x >= COLS) x = 0;
+  if (y < 0 || y >= ROWS) return false;
+  return map[y][x] !== 1;
+}
+
+function moveGhost(g) {
+  if (g.scatter > 0) { g.scatter--; g.mode = 'scatter'; } else { g.mode = 'chase'; }
+  const dirs = [{dx:1,dy:0},{dx:-1,dy:0},{dx:0,dy:1},{dx:0,dy:-1}];
+  const valid = dirs.filter(d => {
+    const rev = (d.dx === -g.dx && d.dy === -g.dy);
+    return !rev && canMove((g.x+d.dx+COLS)%COLS, g.y+d.dy);
+  });
+  let pool = valid.length ? valid : dirs.filter(d => canMove((g.x+d.dx+COLS)%COLS, g.y+d.dy));
+  if (!pool.length) return;
+  let chosen;
+  if (g.mode === 'chase' && pacman.powerTimer === 0 && pool.length > 1) {
+    chosen = pool.reduce((best, d) => {
+      const nx=(g.x+d.dx+COLS)%COLS, ny=g.y+d.dy;
+      const bx=(g.x+best.dx+COLS)%COLS, by=g.y+best.dy;
+      return (Math.abs(nx-pacman.x)+Math.abs(ny-pacman.y)) < (Math.abs(bx-pacman.x)+Math.abs(by-pacman.y)) ? d : best;
+    });
+  } else {
+    chosen = pool[Math.floor(Math.random()*pool.length)];
+  }
+  g.dx = chosen.dx; g.dy = chosen.dy;
+  g.x = (g.x+g.dx+COLS)%COLS;
+  const ny = g.y + g.dy;
+  if (ny >= 0 && ny < ROWS) g.y = ny;
+}
+
+// ── DRAW HELPERS ───────────────────────────────────────────────
+function drawStar(cx, cy, r, col) {
+  ctx.save(); ctx.translate(cx, cy);
+  ctx.strokeStyle = col; ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (let i=0;i<6;i++) { const a=(i*60-90)*Math.PI/180; const x=r*Math.cos(a),y=r*Math.sin(a); i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); }
+  ctx.closePath(); ctx.stroke();
+  ctx.beginPath();
+  for (let i=0;i<6;i++) { const a=(i*60-90)*Math.PI/180,a2=((i+2)*60-90)*Math.PI/180; ctx.moveTo(r*Math.cos(a),r*Math.sin(a)); ctx.lineTo(r*Math.cos(a2),r*Math.sin(a2)); }
+  ctx.stroke(); ctx.restore();
+}
+
+function drawFlag(cx, cy, size) {
+  const fw=size*1.4, fh=size, fx=cx-fw/2, fy=cy-fh/2;
+  ctx.fillStyle='#FFFFFF'; ctx.fillRect(fx,fy,fw,fh);
+  ctx.fillStyle='#0038B8';
+  ctx.fillRect(fx,fy+fh*.15,fw,fh*.18);
+  ctx.fillRect(fx,fy+fh*.67,fw,fh*.18);
+  drawStar(cx,cy,size*.28,'#0038B8');
+  ctx.strokeStyle='rgba(0,56,184,0.4)'; ctx.lineWidth=0.5;
+  ctx.strokeRect(fx,fy,fw,fh);
+}
+
+function drawPacman() {
+  const cx=pacman.x*CELL+CELL/2, cy=pacman.y*CELL+CELL/2, r=CELL/2-2;
+  ctx.save();
+  ctx.shadowColor = pacman.powerTimer>0?'#ff8800':'#FFD700';
+  ctx.shadowBlur = 10;
+  ctx.fillStyle = pacman.powerTimer>0?'#FF8800':'#FFD700';
+  ctx.beginPath();
+  ctx.moveTo(cx,cy);
+  ctx.arc(cx,cy,r, pacman.angle+mouthAngle*Math.PI/180, pacman.angle+(360-mouthAngle)*Math.PI/180);
+  ctx.closePath(); ctx.fill();
+  const ex=cx+r*.3*Math.cos(pacman.angle-Math.PI/4), ey=cy+r*.3*Math.sin(pacman.angle-Math.PI/4);
+  ctx.fillStyle='#000820'; ctx.shadowBlur=0;
+  ctx.beginPath(); ctx.arc(ex,ey,2,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+
+function drawGhost(g) {
+  const cx=g.x*CELL+CELL/2, cy=g.y*CELL+CELL/2, r=CELL/2-2;
+  const fr=pacman.powerTimer>0;
+  ctx.save();
+  ctx.shadowColor=fr?'#4488ff':g.color; ctx.shadowBlur=8;
+  ctx.fillStyle=fr?'#2244aa':g.color;
+  ctx.beginPath();
+  ctx.arc(cx,cy-2,r,Math.PI,0);
+  ctx.lineTo(cx+r,cy+r);
+  for(let i=0;i<3;i++){const bx=cx+r-(i+.5)*(2*r/3);ctx.quadraticCurveTo(bx-r/3,cy+r-3,bx-r/3,cy+r/2);ctx.quadraticCurveTo(bx-r/3,cy+r-3,bx-2*r/3,cy+r);}
+  ctx.lineTo(cx-r,cy+r); ctx.closePath(); ctx.fill();
+  if (!fr) {
+    ctx.fillStyle='white';
+    ctx.beginPath();ctx.ellipse(cx-3,cy-3,3,4,0,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(cx+3,cy-3,3,4,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#0038B8';
+    ctx.beginPath();ctx.arc(cx-2,cy-3,1.5,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(cx+4,cy-3,1.5,0,Math.PI*2);ctx.fill();
+  } else {
+    ctx.strokeStyle='#aaddff'; ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(cx-5,cy-1);ctx.lineTo(cx-3,cy-3);ctx.lineTo(cx-1,cy-1);ctx.lineTo(cx+1,cy-3);ctx.lineTo(cx+3,cy-1);ctx.lineTo(cx+5,cy-3);ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawMap() {
+  for (let y=0;y<ROWS;y++) for (let x=0;x<COLS;x++) {
+    const cell=map[y][x], cx=x*CELL+CELL/2, cy=y*CELL+CELL/2;
+    if (cell===1) {
+      ctx.fillStyle='#0038B8'; ctx.fillRect(x*CELL,y*CELL,CELL,CELL);
+      ctx.strokeStyle='#3366bb'; ctx.lineWidth=0.5;
+      ctx.strokeRect(x*CELL+1,y*CELL+1,CELL-2,CELL-2);
+    } else if (cell===0) {
+      ctx.fillStyle='#aaccff'; ctx.shadowColor='#4488ff'; ctx.shadowBlur=3;
+      ctx.beginPath(); ctx.arc(cx,cy,2,0,Math.PI*2); ctx.fill(); ctx.shadowBlur=0;
+    } else if (cell===3) {
+      drawStar(cx,cy,6,'#FFD700');
+      ctx.fillStyle='rgba(255,215,0,0.15)'; ctx.beginPath(); ctx.arc(cx,cy,7,0,Math.PI*2); ctx.fill();
+    } else if (cell===4) {
+      drawFlag(cx,cy,CELL*.7);
+    }
+  }
+}
+
+// ── GAME LOOP ──────────────────────────────────────────────────
+const PACMAN_SPEED = 180, GHOST_SPEED = 230;
+let lastPacTick=0, lastGhostTick=0;
+
+function gameLoop(ts) {
+  if (paused || gameState==='ready' || gameState==='gameover') return;
+
+  mouthAngle += 4*mouthDir;
+  if (mouthAngle>=30||mouthAngle<=0) mouthDir*=-1;
+
+  if (ts-lastPacTick >= PACMAN_SPEED) {
+    lastPacTick = ts;
+    const {nextDx:ndx, nextDy:ndy} = pacman;
+    if ((ndx||ndy) && canMove(pacman.x+ndx, pacman.y+ndy)) {
+      pacman.dx=ndx; pacman.dy=ndy; pacman.angle=Math.atan2(ndy,ndx);
+    }
+    const nx=pacman.x+pacman.dx, ny=pacman.y+pacman.dy;
+    if (canMove(nx,ny)) { pacman.x=(nx+COLS)%COLS; pacman.y=ny; }
+
+    const cell=map[pacman.y][pacman.x];
+    if (cell===0) { map[pacman.y][pacman.x]=2; score+=10; updateUI(); wakaCounter++; if(wakaCounter%2===0)soundWaka(); }
+    else if (cell===3) { map[pacman.y][pacman.x]=2; score+=50; pacman.powerTimer=40; ghosts.forEach(g=>{g.scatter=40;g.mode='scatter';}); updateUI(); soundPowerPellet(); }
+    else if (cell===4) { map[pacman.y][pacman.x]=2; score+=200; updateUI(); soundEatFlag(); }
+
+    if (pacman.powerTimer>0) pacman.powerTimer--;
+
+    let dots=0;
+    for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++) if(map[y][x]===0||map[y][x]===3||map[y][x]===4) dots++;
+    if (dots===0) { level++; score+=500; soundLevelUp(); initMap(); pacman.x=10;pacman.y=14;pacman.dx=0;pacman.dy=0; updateUI(); }
+  }
+
+  if (ts-lastGhostTick >= GHOST_SPEED) {
+    lastGhostTick = ts;
+    ghosts.forEach(moveGhost);
+  }
+
+  ghosts.forEach(g => {
+    if (g.x===pacman.x && g.y===pacman.y) {
+      if (pacman.powerTimer>0) {
+        score+=300; g.x=10;g.y=10;g.dx=1;g.dy=0; updateUI(); soundEatGhost();
+      } else {
+        lives--; updateUI(); soundDeath();
+        if (lives<=0) { gameState='gameover'; showMessage('💀 משחק נגמר! 💀', `ניקוד סופי: ${score}`); return; }
+        pacman.x=10;pacman.y=14;pacman.dx=0;pacman.dy=0;pacman.powerTimer=0;
+      }
+    }
+  });
+
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#000820'; ctx.fillRect(0,0,W,H);
+  drawMap(); drawPacman(); ghosts.forEach(drawGhost);
+
+  animFrame = requestAnimationFrame(gameLoop);
+}
+
+// ── UI FUNCTIONS ───────────────────────────────────────────────
+function showMessage(title, sub) {
+  const m = document.getElementById('message');
+  m.innerHTML = `<h2>${title}</h2><p>${sub}</p><button class="msg-btn" onclick="startGame()">▶ שחק שוב</button>`;
+  m.style.display = 'flex';
+}
+
+function hideMessage() { document.getElementById('message').style.display = 'none'; }
+
+function startGame() {
+  if (animFrame) cancelAnimationFrame(animFrame);
+  initGame(); hideMessage();
+  gameState='playing'; paused=false;
+  lastPacTick=0; lastGhostTick=0;
+  soundStart();
+  animFrame = requestAnimationFrame(gameLoop);
+}
+
+function pauseGame() {
+  if (gameState!=='playing') return;
+  paused = !paused;
+  if (paused) showMessage('⏸ מושהה','לחץ השהה להמשך');
+  else { hideMessage(); animFrame=requestAnimationFrame(gameLoop); }
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  document.getElementById('soundBtn').textContent = soundEnabled ? '🔊' : '🔇';
+}
+
+function setDir(dx, dy) { pacman.nextDx=dx; pacman.nextDy=dy; }
+
+// ── D-PAD BUTTONS ──────────────────────────────────────────────
+function btnPress(dir) {
+  getAudio(); // unlock audio on first touch
+  const map2 = {up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+  const [dx,dy] = map2[dir];
+  setDir(dx,dy);
+  document.getElementById('btn-'+dir)?.classList.add('pressed');
+}
+function btnRelease(dir) { document.getElementById('btn-'+dir)?.classList.remove('pressed'); }
+
+// ── SWIPE GESTURE ──────────────────────────────────────────────
+let swipeX=0, swipeY=0;
+document.addEventListener('touchstart', e => {
+  getAudio();
+  // Only swipe on canvas area
+  const t = e.target;
+  if (t.classList.contains('dpad-btn') || t.classList.contains('side-btn') || t.classList.contains('msg-btn')) return;
+  swipeX = e.touches[0].clientX;
+  swipeY = e.touches[0].clientY;
+}, {passive:true});
+
+document.addEventListener('touchend', e => {
+  const t = e.target;
+  if (t.classList.contains('dpad-btn') || t.classList.contains('side-btn') || t.classList.contains('msg-btn')) return;
+  const dx = e.changedTouches[0].clientX - swipeX;
+  const dy = e.changedTouches[0].clientY - swipeY;
+  if (Math.abs(dx)<15 && Math.abs(dy)<15) return;
+  if (Math.abs(dx) > Math.abs(dy)) setDir(dx>0?1:-1, 0);
+  else setDir(0, dy>0?1:-1);
+}, {passive:true});
+
+// Prevent scroll/zoom
+document.addEventListener('touchmove', e => e.preventDefault(), {passive:false});
+
+// ── KEYBOARD ───────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  switch(e.key) {
+    case 'ArrowLeft': case 'a': setDir(-1,0); break;
+    case 'ArrowRight': case 'd': setDir(1,0); break;
+    case 'ArrowUp': case 'w': setDir(0,-1); break;
+    case 'ArrowDown': case 's': setDir(0,1); break;
+    case ' ': e.preventDefault();
+      gameState==='playing' ? pauseGame() : startGame(); break;
+  }
+});
+
+// ── INIT ───────────────────────────────────────────────────────
+initGame();
+ctx.fillStyle='#000820'; ctx.fillRect(0,0,W,H); drawMap();
+</script>
+</body>
+</html>
